@@ -87,6 +87,8 @@
     beatPhase: 0, // 0..1 per beat
     dampenerActive: false,
     dampenerStrength: 0,
+    dampenersEnabled: false,
+    firstHintDone: false,
     time: 0,
     lastTs: 0,
     railShorts: [false, false, false],
@@ -114,15 +116,42 @@
   }
 
   function createNodesForStage(stageNum) {
-    // Ensure a valid, solvable starting layout with 3 '+' and 3 '-'
+    if (stageNum === 1) {
+      // Introductory two-node thermopile: opposite charges so no same-charge short yet
+      return [
+        {
+          id: 0,
+          pitch: PITCHES[0].name,
+          freq: PITCHES[0].freq,
+          x: 375,
+          rail: 1,
+          targetY: RAIL_Y[1],
+          y: RAIL_Y[1],
+          charge: 1,
+          heat: 68,
+          strikeAnim: 0,
+        },
+        {
+          id: 1,
+          pitch: PITCHES[3].name,
+          freq: PITCHES[3].freq,
+          x: 565,
+          rail: 1,
+          targetY: RAIL_Y[1],
+          y: RAIL_Y[1],
+          charge: -1,
+          heat: 64,
+          strikeAnim: 0,
+        },
+      ];
+    }
+
+    // Stage 2+: full 6-node network with 3 '+' and 3 '-'
     const charges = [1, -1, 1, -1, 1, -1];
     const rails = [0, 0, 1, 1, 2, 2];
-    if (stageNum > 1) {
-      // Shuffle starting rails gently so players immediately engage
-      for (let i = rails.length - 1; i > 0; i--) {
-        const j = (i * 3 + stageNum) % (i + 1);
-        [rails[i], rails[j]] = [rails[j], rails[i]];
-      }
+    for (let i = rails.length - 1; i > 0; i--) {
+      const j = (i * 3 + stageNum) % (i + 1);
+      [rails[i], rails[j]] = [rails[j], rails[i]];
     }
     return PITCHES.map((p, idx) => ({
       id: idx,
@@ -147,6 +176,8 @@
     state.beatPhase = 0;
     state.dampenerActive = false;
     state.dampenerStrength = 0;
+    state.dampenersEnabled = stageNum >= 2;
+    state.firstHintDone = stageNum >= 2;
     state.railShorts = [false, false, false];
     state.shake = 0;
     state.feedback = null;
@@ -233,6 +264,7 @@
     node.heat = Math.min(100, node.heat + 28);
     state.emberHeat = Math.min(100, state.emberHeat + 3.5);
     node.strikeAnim = 1;
+    state.firstHintDone = true;
     state.score += 15;
     playMallet(node.freq);
     spawnSparks(node.x, node.y, node.charge > 0 ? "#fcd34d" : "#2dd4bf", 10);
@@ -340,11 +372,10 @@
   function update(dt) {
     state.time += dt;
 
-    // Beat / off-beat acoustic dampener clock
+    // Beat / off-beat acoustic dampener clock (inactive on intro Stage 1)
     const beatsPerSec = state.bpm / 60;
     state.beatPhase = (state.beatPhase + dt * beatsPerSec) % 1;
-    // Dampeners clamp down on the off-beat (phase 0.50 .. 0.78)
-    state.dampenerActive = state.beatPhase >= 0.5 && state.beatPhase <= 0.78;
+    state.dampenerActive = state.dampenersEnabled && state.beatPhase >= 0.5 && state.beatPhase <= 0.78;
     const targetStrength = state.dampenerActive ? 1 : 0;
     state.dampenerStrength += (targetStrength - state.dampenerStrength) * Math.min(1, dt * 16);
 
@@ -440,20 +471,20 @@
   }
 
   function drawAmphitheater() {
-    // Stage floor backdrop
+    // Low-contrast dark amphitheater backdrop to make usable foreground objects pop
     const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.52, 40, W * 0.5, H * 0.52, 560);
-    bgGrad.addColorStop(0, "#2f1e14");
-    bgGrad.addColorStop(0.6, "#1b120d");
-    bgGrad.addColorStop(1, "#0f0a07");
+    bgGrad.addColorStop(0, "#1d1510");
+    bgGrad.addColorStop(0.6, "#120d0a");
+    bgGrad.addColorStop(1, "#0a0705");
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // Curved terraced amphitheater seating arcs
+    // Subtle terraced amphitheater seating arcs (low contrast background)
     ctx.save();
     for (let i = 1; i <= 5; i++) {
       ctx.beginPath();
       ctx.ellipse(W * 0.5, H * 0.52, 260 + i * 72, 145 + i * 48, 0, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(212, 162, 89, ${0.14 - i * 0.018})`;
+      ctx.strokeStyle = `rgba(180, 140, 88, ${0.09 - i * 0.012})`;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -672,6 +703,28 @@
 
       ctx.restore();
     }
+
+    // Short first-interaction hint over Node 1 on Stage 1 until completed
+    if (state.mode === "playing" && !state.firstHintDone && state.nodes.length > 0) {
+      const n0 = state.nodes[0];
+      const bob = Math.sin(state.time * 5) * 4;
+      const hx = n0.x;
+      const hy = n0.y - 54 + bob;
+      ctx.save();
+      ctx.fillStyle = "rgba(18, 12, 8, 0.92)";
+      ctx.strokeStyle = "#fcd34d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(hx - 78, hy - 14, 156, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "700 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Click to stoke & shift", hx, hy - 1);
+      ctx.restore();
+    }
   }
 
   function drawHUD() {
@@ -735,9 +788,17 @@
 
     ctx.textAlign = "center";
     ctx.font = "700 11px Segoe UI, sans-serif";
-    ctx.fillStyle = state.dampenerActive ? "#fb7185" : "#fcd34d";
+    ctx.fillStyle = !state.dampenersEnabled
+      ? "#94a3b8"
+      : state.dampenerActive
+        ? "#fb7185"
+        : "#fcd34d";
     ctx.fillText(
-      state.dampenerActive ? "OFF-BEAT DAMPENERS ACTIVE — HOLD" : "OPEN BEAT — ADJUST NODES",
+      !state.dampenersEnabled
+        ? "INTRO — DAMPENERS INACTIVE"
+        : state.dampenerActive
+          ? "OFF-BEAT DAMPENERS ACTIVE — HOLD"
+          : "OPEN BEAT — ADJUST NODES",
       W * 0.5,
       mY - 10
     );
@@ -760,6 +821,28 @@
       ctx.textAlign = "center";
       ctx.fillStyle = state.feedback.color;
       ctx.fillText(state.feedback.text, state.feedback.x, state.feedback.y);
+      ctx.restore();
+    }
+
+    // Short first-interaction hint over Node 1 on Stage 1 until completed
+    if (state.mode === "playing" && !state.firstHintDone && state.nodes.length > 0) {
+      const n0 = state.nodes[0];
+      const bob = Math.sin(state.time * 5) * 4;
+      const hx = n0.x;
+      const hy = n0.y - 54 + bob;
+      ctx.save();
+      ctx.fillStyle = "rgba(18, 12, 8, 0.92)";
+      ctx.strokeStyle = "#fcd34d";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(hx - 78, hy - 14, 156, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#fde68a";
+      ctx.font = "700 11px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("Click to stoke & shift", hx, hy - 1);
       ctx.restore();
     }
   }
