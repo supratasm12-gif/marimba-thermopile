@@ -7,42 +7,63 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div id="app">
-    <canvas id="gameCanvas" width="960" height="580" aria-label="Marimba Thermopile Simulation"></canvas>
-
-    <!-- Title / Start Overlay -->
-    <div id="startOverlay" class="overlay visible">
-      <div class="panel">
-        <div class="badge">G1421</div>
-        <h1>Marimba Thermopile</h1>
-        <p class="subtitle">
-          Power the auxiliary doors from cooling embers inside the percussion amphitheater.
-        </p>
-        <ul class="rules">
-          <li><strong>Click</strong> a node (or press <code>1–6</code>) to shift it to the next rail &amp; stoke heat.</li>
-          <li><strong>Right-click / Shift+Click</strong> a node to flip its polarity (<code>+</code> / <code>−</code>).</li>
-          <li>Never let two <strong>identically charged</strong> nodes share the same rail.</li>
-          <li>Time adjustments <strong>between</strong> off-beat acoustic dampener sweeps.</li>
-        </ul>
-        <button id="startBtn" class="btn primary">Start</button>
+  <main id="shell">
+    <header id="topbar">
+      <div class="brand">
+        <span class="badge-inline">G1421</span>
+        <strong>Marimba Thermopile</strong>
       </div>
-    </div>
+      <div class="toolbar">
+        <span id="coordReadout" class="coord-readout">PTR: —</span>
+        <button id="headerRetryBtn" class="btn small" type="button">Retry</button>
+      </div>
+    </header>
 
-    <!-- Stage Clear / Game Over Overlay -->
-    <div id="endOverlay" class="overlay">
-      <div class="panel">
-        <div id="endBadge" class="badge">STAGE CLEAR</div>
-        <h2 id="endTitle">Auxiliary Doors Open</h2>
-        <p id="endMessage" class="subtitle"></p>
-        <div class="stats-row">
-          <div><span class="stat-label">Stage</span><strong id="statStage">1</strong></div>
-          <div><span class="stat-label">Score</span><strong id="statScore">0</strong></div>
-          <div><span class="stat-label">Integrity</span><strong id="statIntegrity">100%</strong></div>
+    <div id="stageWrap">
+      <div id="app">
+        <canvas id="gameCanvas" width="960" height="540" aria-label="Marimba Thermopile Simulation"></canvas>
+
+        <!-- Title / Start Overlay -->
+        <div id="startOverlay" class="overlay visible">
+          <div class="panel">
+            <div class="badge">G1421</div>
+            <h1>Marimba Thermopile</h1>
+            <p class="subtitle">
+              Power the auxiliary doors from cooling embers inside the percussion amphitheater.
+            </p>
+            <ul class="rules">
+              <li><strong>Click</strong> a node (or press <code>1–6</code>) to shift it to the next rail &amp; stoke heat.</li>
+              <li><strong>Right-click / Shift+Click</strong> a node to flip its polarity (<code>+</code> / <code>−</code>).</li>
+              <li>Never let two <strong>identically charged</strong> nodes share the same rail.</li>
+              <li>Time adjustments <strong>between</strong> off-beat acoustic dampener sweeps.</li>
+            </ul>
+            <button id="startBtn" class="btn primary" type="button">Start</button>
+          </div>
         </div>
-        <button id="retryBtn" class="btn primary">Next Stage</button>
+
+        <!-- Stage Clear / Game Over Overlay -->
+        <div id="endOverlay" class="overlay">
+          <div class="panel">
+            <div id="endBadge" class="badge">STAGE CLEAR</div>
+            <h2 id="endTitle">Auxiliary Doors Open</h2>
+            <p id="endMessage" class="subtitle"></p>
+            <div class="stats-row">
+              <div><span class="stat-label">Stage</span><strong id="statStage">1</strong></div>
+              <div><span class="stat-label">Score</span><strong id="statScore">0</strong></div>
+              <div><span class="stat-label">Integrity</span><strong id="statIntegrity">100%</strong></div>
+            </div>
+            <button id="retryBtn" class="btn primary" type="button">Next Stage</button>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
+
+    <footer id="instructionsBar">
+      <span><strong>Click / 1–6:</strong> Shift rail &amp; stoke heat</span>
+      <span><strong>Right-click / Shift+Click:</strong> Flip polarity (<code>+</code>/<code>−</code>)</span>
+      <span><strong>Avoid:</strong> Same-charge rail shorts &amp; off-beat dampeners</span>
+    </footer>
+  </main>
 
   <script src="game.js"></script>
 </body>

@@ -8,6 +8,8 @@
   const endOverlay = document.getElementById("endOverlay");
   const startBtn = document.getElementById("startBtn");
   const retryBtn = document.getElementById("retryBtn");
+  const headerRetryBtn = document.getElementById("headerRetryBtn");
+  const coordReadout = document.getElementById("coordReadout");
   const endBadge = document.getElementById("endBadge");
   const endTitle = document.getElementById("endTitle");
   const endMessage = document.getElementById("endMessage");
@@ -18,8 +20,8 @@
   const W = canvas.width;
   const H = canvas.height;
 
-  // Stage geometry
-  const RAIL_Y = [205, 305, 405];
+  // Stage geometry (960x540 logical canvas)
+  const RAIL_Y = [188, 282, 376];
   const RAIL_X_START = 165;
   const RAIL_X_END = 775;
   const NODE_X_BASE = [255, 345, 435, 525, 615, 705];
@@ -244,9 +246,11 @@
 
   function getCanvasCoords(evt) {
     const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
     return {
-      x: ((evt.clientX - rect.left) / rect.width) * W,
-      y: ((evt.clientY - rect.top) / rect.height) * H,
+      x: Math.max(0, Math.min(canvas.width, (evt.clientX - rect.left) * scaleX)),
+      y: Math.max(0, Math.min(canvas.height, (evt.clientY - rect.top) * scaleY)),
     };
   }
 
@@ -263,10 +267,16 @@
   canvas.addEventListener("mousemove", (evt) => {
     const { x, y } = getCanvasCoords(evt);
     state.hoveredNode = findNodeAt(x, y);
+    if (coordReadout) {
+      coordReadout.textContent = `PTR: ${Math.round(x)}, ${Math.round(y)}`;
+    }
   });
 
   canvas.addEventListener("mouseleave", () => {
     state.hoveredNode = -1;
+    if (coordReadout) {
+      coordReadout.textContent = "PTR: —";
+    }
   });
 
   canvas.addEventListener("click", (evt) => {
@@ -301,6 +311,13 @@
 
   startBtn.addEventListener("click", startGame);
   retryBtn.addEventListener("click", handleEndAction);
+  if (headerRetryBtn) {
+    headerRetryBtn.addEventListener("click", () => {
+      ensureAudio();
+      state.score = 0;
+      startStage(1);
+    });
+  }
 
   function evaluateRails() {
     let anyShort = false;
@@ -693,7 +710,7 @@
 
     // Bottom beat / off-beat dampener metronome bar
     const mX = 240;
-    const mY = 510;
+    const mY = 486;
     const mW = 480;
     const mH = 22;
 
@@ -723,14 +740,6 @@
       state.dampenerActive ? "OFF-BEAT DAMPENERS ACTIVE — HOLD" : "OPEN BEAT — ADJUST NODES",
       W * 0.5,
       mY - 10
-    );
-
-    ctx.fillStyle = "#bfa88d";
-    ctx.font = "500 11px Segoe UI, sans-serif";
-    ctx.fillText(
-      "Click / 1–6: Shift Rail & Stoke Heat   •   Right-Click / Shift+Click: Flip Polarity (+ / −)",
-      W * 0.5,
-      mY + 42
     );
   }
 
